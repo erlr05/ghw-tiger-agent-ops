@@ -15,3 +15,6 @@ out/dashboard-raw.png
 
 # OS noise
 .DS_Store
+
+# chrome automation profiles (session cookies, must never be committed)
+*profile*/

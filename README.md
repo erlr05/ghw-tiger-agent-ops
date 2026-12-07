@@ -133,24 +133,24 @@ Tiger MCP 编译在 Tiger CLI 二进制里，`tiger mcp start` 走 stdio，暴�
 > p95 latency from the continuous aggregate, top MCP tools, token usage per
 > model, and the newest tool calls.
 >
-> Repo: _(把这个目录推到 GitHub 后贴链接。)_
+> Repo: https://github.com/erlr05/ghw-tiger-agent-ops
 
 截图里的证据点：服务名/ID、项目 ID、真实行数 7,549、聚合来源
 `agent_events_hourly`、平台指标（CPU/Memory/Storage 来自
 `service.metrics`）、底部 5 个 MCP tool 名。
 
-## 推到 GitHub
+## 仓库
 
-仓库已经 `git init` + 首次提交好了（`.gitignore` 排掉了 `config/`、`bin/`、
-`node_modules/`、`out/data/`），所以不会带上 OAuth 凭据和 DB 口令。
+已推送到 <https://github.com/erlr05/ghw-tiger-agent-ops>（public）。
 
-```bash
-# 在 github.com 上建一个空仓库（不要勾 README），然后：
-git remote add origin git@github.com:<你的用户名>/ghw-tiger-agent-ops.git
-git push -u origin main
-```
+`.gitignore` 排掉了 `config/`（Tiger OAuth 凭据 + DB 口令）、`bin/`、
+`node_modules/`、`out/data/`，仓库里没有密钥。
+
+推送用的是一个一次性 classic token（只勾 `repo` scope），用完立刻在
+Settings → Developer settings → Tokens 里删掉了，`origin` 也改回不含 token 的
+干净 URL，`.git/config` 里没有残留。
 
 ## 注意
 
-- `config/.db_password` 是真实 DB 口令，推到 GitHub 前记得删/换。
+- `config/` 已被 `.gitignore` 排除：真实 DB 口令和 Tiger OAuth 凭据都不会进仓库。
 - 免费 service 别忘了一直开着也没成本，但 `tiger service stop ghw-agent-dash` 可以停掉。
