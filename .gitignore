@@ -1,0 +1,17 @@
+# local tooling / binaries (re-downloadable)
+bin/
+node_modules/
+
+# secrets: Tiger CLI OAuth credentials, API keys, DB password
+config/
+
+# browser automation scratch profile
+browser-profile/
+chrome-profile/
+
+# generated query dumps (out/dashboard.html already embeds them)
+out/data/
+out/dashboard-raw.png
+
+# OS noise
+.DS_Store

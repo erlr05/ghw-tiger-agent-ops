@@ -1,0 +1,11 @@
+server   : tiger v0.30.0
+protocol : 2024-11-05
+tools    : 21
+
+--- tools/call: service_list ---
+{"services":[{"created":"2026-12-07T17:50:08Z","environment":"DEV","id":"af32qyvz4k","name":"ghw-agent-dash","region":"us-east-1","resources":{"cpu":"shared","memory":"shared"},"status":"READY","storage":"255 MB","type":"TIMESCALEDB"}]}
+
+--- tools/call: db_query ---
+{"execution_time":"267.153917ms","result_sets":[{"columns":[{"name":"tool","type":"text"},{"name":"calls","type":"int8"},{"name":"avg_ms","type":"numeric"}],"command_tag":"SELECT 5","rows":[["db_query","2554","1111"],["service_list","1321","711"],["search_docs","1070","594"],["db_schema","910","580"],["view_skill","692","603"]],"rows_affected":5}]}
+
+MCP_HANDSHAKE_OK

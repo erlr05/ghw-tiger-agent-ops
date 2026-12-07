@@ -1,0 +1,1 @@
+{"name":"ghw-tiger-dash","private":true,"version":"1.0.0","dependencies":{"pg":"^8.23.1","puppeteer-core":"^26.0.0"}}

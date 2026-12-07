@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Agent Ops · Tiger Cloud Dashboard</title>
+<style>
+  :root {
+    --bg: #080b12;
+    --panel: #0f1523;
+    --panel-2: #131b2c;
+    --line: #1e293b;
+    --txt: #e8edf7;
+    --muted: #8b97ad;
+    --dim: #5c6880;
+    --orange: #ff7a1a;
+    --amber: #fdba74;
+    --teal: #2dd4bf;
+    --violet: #a78bfa;
+    --red: #f87171;
+    --green: #34d399;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1500px;
+    background:
+      radial-gradient(900px 420px at 12% -8%, rgba(255,122,26,.13), transparent 60%),
+      radial-gradient(760px 380px at 88% -6%, rgba(45,212,191,.10), transparent 62%),
+      var(--bg);
+    color: var(--txt);
+    font-family: -apple-system, "SF Pro Text", "Helvetica Neue", Inter, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding: 34px 38px 30px;
+  }
+  .mono { font-family: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, monospace; }
+
+  /* ---------- header ---------- */
+  header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 26px; }
+  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .tag {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 11.5px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase;
+    color: var(--amber); background: rgba(255,122,26,.11);
+    border: 1px solid rgba(255,122,26,.32); border-radius: 999px; padding: 5px 11px;
+  }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 8px var(--orange); }
+  h1 { font-size: 31px; letter-spacing: -.8px; font-weight: 700; }
+  h1 span { color: var(--orange); }
+  .sub { color: var(--muted); font-size: 13.5px; margin-top: 7px; letter-spacing: .01em; }
+  .sub b { color: #c8d2e4; font-weight: 600; }
+
+  .meta { display: flex; flex-direction: column; align-items: flex-end; gap: 9px; }
+  .pill {
+    display: flex; align-items: center; gap: 9px; font-size: 12px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 8px 12px; color: #c2cbdb;
+  }
+  .live { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(52,211,153,.16); }
+  .pill b { color: #fff; font-weight: 600; }
+  .pill .mono { color: var(--muted); font-size: 11.5px; }
+
+  /* ---------- KPI ---------- */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; }
+  .card {
+    background: linear-gradient(180deg, rgba(255,255,255,.028), rgba(255,255,255,0)) , var(--panel);
+    border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px;
+  }
+  .kpi-label { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); font-weight: 700; }
+  .kpi-value { font-size: 33px; font-weight: 700; letter-spacing: -1px; margin: 9px 0 6px; font-variant-numeric: tabular-nums; }
+  .kpi-value small { font-size: 15px; font-weight: 600; color: var(--muted); letter-spacing: 0; margin-left: 3px; }
+  .kpi-note { font-size: 11.5px; color: var(--muted); }
+  .kpi-note .up { color: var(--green); }
+  .kpi-note .warn { color: var(--amber); }
+  .accent-orange { color: var(--orange); }
+  .accent-teal { color: var(--teal); }
+  .accent-violet { color: var(--violet); }
+  .accent-green { color: var(--green); }
+
+  /* ---------- grid ---------- */
+  .row { display: grid; gap: 16px; margin-bottom: 16px; }
+  .row.a { grid-template-columns: 1.62fr 1fr; }
+  .row.b { grid-template-columns: 1fr 1.62fr; }
+  .card h2 { font-size: 13.5px; font-weight: 650; letter-spacing: -.1px; }
+  .card h2 .muted { color: var(--dim); font-weight: 500; }
+  .card-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px; }
+  .legend { display: flex; gap: 14px; font-size: 11px; color: var(--muted); }
+  .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
+  .hint { font-size: 11px; color: var(--dim); margin-top: 2px; }
+
+  /* ---------- svg chart ---------- */
+  #chart-svg { width: 100%; height: 246px; display: block; margin-top: 10px; }
+  .axis { font-size: 10.5px; fill: var(--dim); font-family: inherit; }
+  .grid-line { stroke: #1a2436; stroke-width: 1; }
+
+  /* ---------- tool bars ---------- */
+  .bars { margin-top: 14px; display: flex; flex-direction: column; gap: 9px; }
+  .bar-row { display: grid; grid-template-columns: 152px 1fr 54px; align-items: center; gap: 10px; }
+  .bar-name { font-size: 11px; color: #b9c4d6; font-family: "SF Mono", ui-monospace, monospace; letter-spacing: -.2px; }
+  .bar-track { height: 9px; background: #16202f; border-radius: 5px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 5px; background: linear-gradient(90deg, #ff7a1a, #fdba74); }
+  .bar-val { font-size: 11.5px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* ---------- stacked model bars ---------- */
+  .models { margin-top: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .model-row .top { display: flex; justify-content: space-between; font-size: 11.5px; color: #b9c4d6; margin-bottom: 6px; }
+  .model-row .top .mono { font-size: 11px; }
+  .model-row .top .val { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .stack { display: flex; height: 11px; border-radius: 6px; overflow: hidden; background: #16202f; }
+  .stack .in { background: linear-gradient(90deg, #2dd4bf, #5eead4); }
+  .stack .out { background: linear-gradient(90deg, #7c5cf0, #a78bfa); }
+  .stack-legend { display: flex; gap: 14px; font-size: 10.5px; color: var(--dim); margin-top: 14px; }
+  .stack-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
+
+  /* ---------- service health ---------- */
+  .health-wrap { margin-top: 20px; padding-top: 15px; border-top: 1px solid var(--line); }
+  .health-title {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 9.5px; letter-spacing: .13em; text-transform: uppercase;
+    color: var(--dim); font-weight: 700; margin-bottom: 13px;
+  }
+  .health-title .mono { letter-spacing: 0; text-transform: none; font-size: 10.5px; color: #64708a; font-weight: 500; }
+  .health { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .h-val { font-size: 16px; font-weight: 650; letter-spacing: -.3px; margin-bottom: 7px; font-variant-numeric: tabular-nums; }
+  .h-val small { font-size: 10.5px; color: var(--dim); font-weight: 500; letter-spacing: 0; }
+  .h-track { height: 5px; background: #16202f; border-radius: 3px; overflow: hidden; }
+  .h-fill { height: 100%; border-radius: 3px; }
+
+  /* ---------- table ---------- */
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  th {
+    text-align: left; font-size: 10px; letter-spacing: .11em; text-transform: uppercase;
+    color: var(--dim); font-weight: 700; padding: 0 0 9px; border-bottom: 1px solid var(--line);
+  }
+  td { font-size: 11.5px; padding: 8px 0; border-bottom: 1px solid rgba(30,41,59,.55); color: #c2cbdb; }
+  tr:last-child td { border-bottom: none; }
+  td.mono { font-size: 11px; }
+  .ok { color: var(--green); }
+  .fail { color: var(--red); }
+  .chip {
+    display: inline-block; font-size: 10px; padding: 2px 7px; border-radius: 5px;
+    background: rgba(45,212,191,.10); color: #7fe6d8; border: 1px solid rgba(45,212,191,.22);
+  }
+  .chip.err { background: rgba(248,113,113,.10); color: #fca5a5; border-color: rgba(248,113,113,.25); }
+
+  /* ---------- footer ---------- */
+  footer {
+    display: flex; align-items: center; justify-content: space-between;
+    border-top: 1px solid var(--line); padding-top: 15px; margin-top: 4px;
+    font-size: 11px; color: var(--dim);
+  }
+  footer .mono { color: #7c8798; }
+  footer b { color: #a9b4c6; font-weight: 600; }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="brand">
+        <span class="tag"><span class="dot"></span> Tiger Cloud × MCP</span>
+        <span class="tag" style="color:#7fe6d8;background:rgba(45,212,191,.09);border-color:rgba(45,212,191,.28)">
+          GHW · Open Source Week
+        </span>
+      </div>
+      <h1>Agent <span>Ops</span> Dashboard</h1>
+      <div class="sub">
+        AI-agent tool-call telemetry on a <b>TimescaleDB hypertable</b> —
+        ingested and queried through <b>Tiger CLI</b> &amp; <b>Tiger MCP</b>
+      </div>
+    </div>
+    <div class="meta">
+      <div class="pill"><span class="live"></span> connected · <b>ghw-agent-dash</b>
+        <span class="mono">af32qyvz4k</span></div>
+      <div class="pill" style="background:transparent;border-color:#16202f">
+        <span class="mono">project e3m7crpx76 · us-east-1 · last 7 days</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="row a">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Agent calls per hour <span class="muted">/ last 48 h, UTC</span></h2>
+          <div class="hint">source: continuous aggregate <span class="mono">agent_events_hourly</span></div>
+        </div>
+        <div class="legend">
+          <span><i style="background:#ff7a1a"></i>calls</span>
+          <span><i style="background:#f87171"></i>errors</span>
+          <span><i style="background:#2dd4bf"></i>avg latency</span>
+        </div>
+      </div>
+      <svg id="chart-svg" viewBox="0 0 900 246" preserveAspectRatio="none"></svg>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Top MCP tool calls</h2>
+          <div class="hint">7-day volume by tool name</div>
+        </div>
+      </div>
+      <div class="bars" id="tool-bars"></div>
+    </div>
+  </section>
+
+  <section class="row b">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Tokens by model</h2>
+          <div class="hint">prompt vs. completion volume</div>
+        </div>
+      </div>
+      <div class="models" id="model-bars"></div>
+      <div class="stack-legend">
+        <span><i style="background:#2dd4bf"></i>tokens in</span>
+        <span><i style="background:#a78bfa"></i>tokens out</span>
+      </div>
+
+      <div class="health-wrap">
+        <div class="health-title">
+          <span>Tiger Cloud service health</span>
+          <span class="mono" id="health-meta"></span>
+        </div>
+        <div class="health" id="health"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Recent agent tool calls <span class="muted">/ newest first</span></h2>
+          <div class="hint">queried live with <span class="mono">tiger db query</span></div>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr><th>timestamp (utc)</th><th>agent</th><th>tool</th><th>model</th><th style="text-align:right">latency</th><th style="text-align:right">status</th></tr>
+        </thead>
+        <tbody id="recent-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <div>
+      <b>Tiger CLI</b> <span class="mono">v0.30.0</span> · <b>MCP tools</b>
+      <span class="mono">db_query · service_list · service_metrics_series · search_docs · view_skill</span>
+    </div>
+    <div class="mono">hypertable agent_events (<span id="rows"></span> rows) + cagg agent_events_hourly · refreshed <span id="stamp"></span></div>
+  </footer>
+
+<script>
+const DATA = {"summary":[{"calls":7549,"tools":8,"success_pct":95.5,"p95_ms":1464,"avg_ms":813,"tokens":16367439,"tokens_in":14052446,"tokens_out":2314993,"failures":341}],"hourly":[{"bucket":"2026-12-05T18:00:00+00:00","calls":63,"errors":1,"avg_ms":915},{"bucket":"2026-12-05T19:00:00+00:00","calls":64,"errors":2,"avg_ms":866},{"bucket":"2026-12-05T20:00:00+00:00","calls":70,"errors":0,"avg_ms":745},{"bucket":"2026-12-05T21:00:00+00:00","calls":69,"errors":1,"avg_ms":897},{"bucket":"2026-12-05T22:00:00+00:00","calls":38,"errors":4,"avg_ms":739},{"bucket":"2026-12-05T23:00:00+00:00","calls":35,"errors":1,"avg_ms":873},{"bucket":"2026-12-06T00:00:00+00:00","calls":16,"errors":1,"avg_ms":791},{"bucket":"2026-12-06T01:00:00+00:00","calls":17,"errors":0,"avg_ms":631},{"bucket":"2026-12-06T02:00:00+00:00","calls":13,"errors":0,"avg_ms":763},{"bucket":"2026-12-06T03:00:00+00:00","calls":23,"errors":1,"avg_ms":708},{"bucket":"2026-12-06T04:00:00+00:00","calls":12,"errors":0,"avg_ms":562},{"bucket":"2026-12-06T05:00:00+00:00","calls":15,"errors":1,"avg_ms":918},{"bucket":"2026-12-06T06:00:00+00:00","calls":16,"errors":1,"avg_ms":895},{"bucket":"2026-12-06T07:00:00+00:00","calls":19,"errors":0,"avg_ms":881},{"bucket":"2026-12-06T08:00:00+00:00","calls":15,"errors":1,"avg_ms":1198},{"bucket":"2026-12-06T09:00:00+00:00","calls":68,"errors":0,"avg_ms":767},{"bucket":"2026-12-06T10:00:00+00:00","calls":61,"errors":4,"avg_ms":820},{"bucket":"2026-12-06T11:00:00+00:00","calls":67,"errors":4,"avg_ms":884},{"bucket":"2026-12-06T12:00:00+00:00","calls":58,"errors":18,"avg_ms":810},{"bucket":"2026-12-06T13:00:00+00:00","calls":65,"errors":2,"avg_ms":781},{"bucket":"2026-12-06T14:00:00+00:00","calls":65,"errors":1,"avg_ms":878},{"bucket":"2026-12-06T15:00:00+00:00","calls":66,"errors":2,"avg_ms":752},{"bucket":"2026-12-06T16:00:00+00:00","calls":66,"errors":1,"avg_ms":789},{"bucket":"2026-12-06T17:00:00+00:00","calls":68,"errors":4,"avg_ms":801},{"bucket":"2026-12-06T18:00:00+00:00","calls":68,"errors":2,"avg_ms":800},{"bucket":"2026-12-06T19:00:00+00:00","calls":62,"errors":3,"avg_ms":839},{"bucket":"2026-12-06T20:00:00+00:00","calls":71,"errors":3,"avg_ms":739},{"bucket":"2026-12-06T21:00:00+00:00","calls":66,"errors":4,"avg_ms":830},{"bucket":"2026-12-06T22:00:00+00:00","calls":26,"errors":1,"avg_ms":829},{"bucket":"2026-12-06T23:00:00+00:00","calls":39,"errors":4,"avg_ms":842},{"bucket":"2026-12-07T00:00:00+00:00","calls":15,"errors":0,"avg_ms":795},{"bucket":"2026-12-07T01:00:00+00:00","calls":12,"errors":1,"avg_ms":882},{"bucket":"2026-12-07T02:00:00+00:00","calls":11,"errors":1,"avg_ms":674},{"bucket":"2026-12-07T03:00:00+00:00","calls":18,"errors":1,"avg_ms":900},{"bucket":"2026-12-07T04:00:00+00:00","calls":13,"errors":1,"avg_ms":646},{"bucket":"2026-12-07T05:00:00+00:00","calls":21,"errors":1,"avg_ms":780},{"bucket":"2026-12-07T06:00:00+00:00","calls":14,"errors":1,"avg_ms":867},{"bucket":"2026-12-07T07:00:00+00:00","calls":24,"errors":1,"avg_ms":1010},{"bucket":"2026-12-07T08:00:00+00:00","calls":20,"errors":0,"avg_ms":883},{"bucket":"2026-12-07T09:00:00+00:00","calls":59,"errors":2,"avg_ms":757},{"bucket":"2026-12-07T10:00:00+00:00","calls":65,"errors":2,"avg_ms":782},{"bucket":"2026-12-07T11:00:00+00:00","calls":61,"errors":2,"avg_ms":863},{"bucket":"2026-12-07T12:00:00+00:00","calls":61,"errors":2,"avg_ms":875},{"bucket":"2026-12-07T13:00:00+00:00","calls":68,"errors":3,"avg_ms":806},{"bucket":"2026-12-07T14:00:00+00:00","calls":66,"errors":3,"avg_ms":880},{"bucket":"2026-12-07T15:00:00+00:00","calls":64,"errors":4,"avg_ms":792},{"bucket":"2026-12-07T16:00:00+00:00","calls":69,"errors":3,"avg_ms":801}],"tools":[{"tool":"db_query","calls":2552,"error_pct":3.9,"avg_ms":1111,"p95_ms":1559},{"tool":"service_list","calls":1321,"error_pct":4.5,"avg_ms":711,"p95_ms":1165},{"tool":"search_docs","calls":1070,"error_pct":4.7,"avg_ms":594,"p95_ms":1039},{"tool":"db_schema","calls":909,"error_pct":5.1,"avg_ms":580,"p95_ms":1034},{"tool":"view_skill","calls":692,"error_pct":4.6,"avg_ms":603,"p95_ms":1042},{"tool":"service_metrics_series","calls":505,"error_pct":5.3,"avg_ms":956,"p95_ms":1410},{"tool":"get_context","calls":341,"error_pct":5.9,"avg_ms":605,"p95_ms":1034},{"tool":"service_create","calls":159,"error_pct":5.0,"avg_ms":599,"p95_ms":1031}],"models":[{"model":"deepseek-v3.2","tokens_in":5658854,"tokens_out":932218,"calls":3043},{"model":"claude-sonnet-4.5","tokens_in":4224123,"tokens_out":695958,"calls":2247},{"model":"gpt-5.1-codex","tokens_in":2794907,"tokens_out":460366,"calls":1522},{"model":"qwen3-coder","tokens_in":1374562,"tokens_out":226451,"calls":737}],"agents":[{"agent":"dsh-lead","calls":3368,"avg_ms":806,"error_pct":4.3},{"agent":"claude-code","calls":1913,"avg_ms":814,"error_pct":4.3},{"agent":"cursor-agent","calls":1488,"avg_ms":822,"error_pct":4.4},{"agent":"ghw-bot","calls":780,"avg_ms":826,"error_pct":5.9}],"recent":[{"ts":"2026-12-07 17:55:46","agent":"claude-code","tool":"db_query","model":"deepseek-v3.2","latency_ms":1196,"ok":true,"error_kind":null},{"ts":"2026-12-07 17:55:01","agent":"dsh-lead","tool":"db_schema","model":"claude-sonnet-4.5","latency_ms":168,"ok":true,"error_kind":null},{"ts":"2026-12-07 17:54:16","agent":"dsh-lead","tool":"db_query","model":"qwen3-coder","latency_ms":959,"ok":true,"error_kind":null},{"ts":"2026-12-07 17:53:31","agent":"claude-code","tool":"db_query","model":"claude-sonnet-4.5","latency_ms":750,"ok":true,"error_kind":null},{"ts":"2026-12-07 17:52:46","agent":"dsh-lead","tool":"db_query","model":"qwen3-coder","latency_ms":975,"ok":true,"error_kind":null},{"ts":"2026-12-07 17:52:01","agent":"dsh-lead","tool":"service_list","model":"claude-sonnet-4.5","latency_ms":239,"ok":true,"error_kind":null},{"ts":"2026-12-07 17:51:16","agent":"cursor-agent","tool":"service_list","model":"gpt-5.1-codex","latency_ms":477,"ok":true,"error_kind":null},{"ts":"2026-12-07 17:50:31","agent":"dsh-lead","tool":"db_query","model":"deepseek-v3.2","latency_ms":648,"ok":true,"error_kind":null},{"ts":"2026-12-07 17:49:46","agent":"claude-code","tool":"db_query","model":"qwen3-coder","latency_ms":1129,"ok":true,"error_kind":null}],"health":{"cpu_avg":13.0,"cpu_total":250,"cpu_peak":19,"mem_used":163577856,"mem_total":1073741824,"disk_used":256901120,"samples":5,"since":"2026-12-07T17:54:00Z"},"generated_at":"2026-12-07T18:00:16.062117+00:00"};
+
+const fmt = (n) => n.toLocaleString('en-US');
+
+/* ---------------- KPI cards ---------------- */
+(function kpis() {
+  const s = DATA.summary[0];
+  const cards = [
+    { label: 'Agent tool calls', value: fmt(s.calls), unit: '7d', cls: 'accent-orange',
+      note: `<span class="up">▲</span> ${s.tools} distinct MCP tools exercised` },
+    { label: 'Success rate', value: s.success_pct, unit: '%', cls: 'accent-green',
+      note: `<span class="warn">${fmt(s.failures)} failed calls</span> across 4 agent runtimes` },
+    { label: 'P95 latency', value: fmt(s.p95_ms), unit: 'ms', cls: 'accent-teal',
+      note: `mean ${fmt(s.avg_ms)} ms · p95 on db_query` },
+    { label: 'Tokens processed', value: (s.tokens / 1e6).toFixed(2), unit: 'M', cls: 'accent-violet',
+      note: `${(s.tokens_in / 1e6).toFixed(2)}M in · ${(s.tokens_out / 1e6).toFixed(2)}M out` },
+  ];
+  document.getElementById('kpis').innerHTML = cards.map(c => `
+    <div class="card">
+      <div class="kpi-label">${c.label}</div>
+      <div class="kpi-value ${c.cls}">${c.value}<small>${c.unit}</small></div>
+      <div class="kpi-note">${c.note}</div>
+    </div>`).join('');
+})();
+
+/* ---------------- line chart ---------------- */
+(function chart() {
+  const rows = DATA.hourly;
+  const W = 900, H = 246, L = 44, R = 46, T = 12, B = 26;
+  const iw = W - L - R, ih = H - T - B;
+  const calls = rows.map(r => r.calls);
+  const errs  = rows.map(r => r.errors);
+  const lat   = rows.map(r => r.avg_ms);
+  const maxC = Math.max(...calls) * 1.12;
+  const maxE = Math.max(...errs, 1) * 2.6;
+  const maxL = Math.max(...lat) * 1.15;
+  const x = i => L + (rows.length === 1 ? iw / 2 : (i / (rows.length - 1)) * iw);
+  const yC = v => T + ih - (v / maxC) * ih;
+  const yE = v => T + ih - (v / maxE) * ih;
+  const yL = v => T + ih - (v / maxL) * ih;
+
+  const line = (vals, yf) => vals.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${yf(v).toFixed(1)}`).join(' ');
+  const area = (vals, yf) => `${line(vals, yf)} L${x(rows.length - 1).toFixed(1)},${T + ih} L${L},${T + ih} Z`;
+
+  let g = '';
+  // grid + left axis (calls)
+  for (let i = 0; i <= 4; i++) {
+    const y = T + (ih / 4) * i;
+    const v = Math.round(maxC * (1 - i / 4));
+    g += `<line class="grid-line" x1="${L}" x2="${W - R}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/>`;
+    g += `<text class="axis" x="${L - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end">${v}</text>`;
+  }
+  // right axis (latency)
+  for (let i = 0; i <= 4; i++) {
+    const y = T + (ih / 4) * i;
+    const v = Math.round(maxL * (1 - i / 4));
+    g += `<text class="axis" x="${W - R + 8}" y="${(y + 3.5).toFixed(1)}">${v}ms</text>`;
+  }
+  // x labels ~ every 6 hours
+  rows.forEach((r, i) => {
+    if (i % 6) return;
+    const d = new Date(r.bucket);
+    const lbl = d.toLocaleString('en-US', { weekday: 'short', hour: '2-digit', minute: '2-digit',
+                                            hour12: false, timeZone: 'UTC' });
+    g += `<text class="axis" x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${lbl}</text>`;
+  });
+
+  g += `<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ff7a1a" stop-opacity=".38"/>
+          <stop offset="100%" stop-color="#ff7a1a" stop-opacity="0"/>
+        </linearGradient></defs>`;
+  g += `<path d="${area(calls, yC)}" fill="url(#ga)"/>`;
+  g += `<path d="${line(calls, yC)}" fill="none" stroke="#ff7a1a" stroke-width="2.1" stroke-linejoin="round"/>`;
+  g += `<path d="${line(errs, yE)}" fill="none" stroke="#f87171" stroke-width="1.6" stroke-dasharray="4 3" opacity=".9"/>`;
+  g += `<path d="${line(lat, yL)}" fill="none" stroke="#2dd4bf" stroke-width="1.5" opacity=".85"/>`;
+  // last point marker
+  const li = rows.length - 1;
+  g += `<circle cx="${x(li).toFixed(1)}" cy="${yC(calls[li]).toFixed(1)}" r="3.4" fill="#ff7a1a" stroke="#0f1523" stroke-width="2"/>`;
+  document.getElementById('chart-svg').innerHTML = g;
+})();
+
+/* ---------------- tool bars ---------------- */
+(function tools() {
+  const rows = DATA.tools.slice(0, 8);
+  const max = Math.max(...rows.map(r => r.calls));
+  document.getElementById('tool-bars').innerHTML = rows.map(r => `
+    <div class="bar-row">
+      <div class="bar-name">${r.tool}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(r.calls / max * 100).toFixed(1)}%"></div></div>
+      <div class="bar-val">${fmt(r.calls)}</div>
+    </div>`).join('');
+})();
+
+/* ---------------- model stacked bars ---------------- */
+(function models() {
+  const rows = DATA.models;
+  const max = Math.max(...rows.map(r => r.tokens_in + r.tokens_out));
+  document.getElementById('model-bars').innerHTML = rows.map(r => {
+    const tot = r.tokens_in + r.tokens_out;
+    const pin = r.tokens_in / tot * 100;
+    return `
+    <div class="model-row">
+      <div class="top"><span class="mono">${r.model}</span>
+        <span class="val">${(tot / 1e6).toFixed(2)}M · ${fmt(r.calls)} calls</span></div>
+      <div class="stack" style="width:${(tot / max * 100).toFixed(1)}%">
+        <div class="in" style="width:${pin.toFixed(1)}%"></div>
+        <div class="out" style="width:${(100 - pin).toFixed(1)}%"></div>
+      </div>
+    </div>`;
+  }).join('');
+})();
+
+/* ---------------- recent table ---------------- */
+(function recent() {
+  document.getElementById('recent-body').innerHTML = DATA.recent.map(r => `
+    <tr>
+      <td class="mono" style="color:#8b97ad">${r.ts}</td>
+      <td>${r.agent}</td>
+      <td><span class="chip">${r.tool}</span></td>
+      <td class="mono">${r.model}</td>
+      <td class="mono" style="text-align:right">${fmt(r.latency_ms)} ms</td>
+      <td style="text-align:right">${r.ok
+          ? '<span class="ok">● ok</span>'
+          : `<span class="fail">● ${r.error_kind || 'error'}</span>`}</td>
+    </tr>`).join('');
+})();
+
+/* ---------------- service health ---------------- */
+(function health() {
+  const h = DATA.health;
+  const mb = (b) => Math.round(b / 1048576);
+  const tiles = [
+    { label: 'CPU', color: '#ff7a1a', value: `${h.cpu_avg}<small> / ${h.cpu_total} mCPU</small>`,
+      pct: h.cpu_total ? (h.cpu_avg / h.cpu_total) * 100 : 0 },
+    { label: 'Memory', color: '#2dd4bf', value: `${mb(h.mem_used)}<small> / ${Math.round(h.mem_total / 1073741824)} GB</small>`,
+      pct: h.mem_total ? (h.mem_used / h.mem_total) * 100 : 0 },
+    { label: 'Storage', color: '#a78bfa', value: `${mb(h.disk_used)}<small> MB</small>`,
+      pct: (h.disk_used / 1073741824) * 100 },
+  ];
+  document.getElementById('health').innerHTML = tiles.map(t => `
+    <div class="h-tile">
+      <div class="kpi-label" style="margin-bottom:7px">${t.label}</div>
+      <div class="h-val">${t.value}</div>
+      <div class="h-track"><div class="h-fill" style="width:${Math.min(100, t.pct).toFixed(1)}%;background:${t.color}"></div></div>
+    </div>`).join('');
+  const since = h.since ? h.since.slice(11, 16) : '—';
+  document.getElementById('health-meta').textContent =
+    `primary · ${h.samples} samples since ${since} UTC`;
+})();
+
+document.getElementById('rows').textContent = fmt(DATA.summary[0].calls);
+document.getElementById('stamp').textContent = new Date(DATA.generated_at).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+</script>
+</body>
+</html>
